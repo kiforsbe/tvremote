@@ -128,6 +128,16 @@ function buildPointerCommand(cmd, x, y) {
 
 let ws = null;
 
+const RETRY_MIN_MS = 1000;
+const RETRY_MAX_MS = 30000;
+let _retryTimer = null; // set while waiting to reconnect
+let _retryDelay = RETRY_MIN_MS;
+
+function scheduleReconnect() {
+  _retryTimer = setTimeout(connect, _retryDelay);
+  _retryDelay = Math.min(_retryDelay * 2, RETRY_MAX_MS);
+}
+
 function setStatus(state) {
   const dot = document.getElementById('status-dot');
   if (dot) dot.className = 'status-dot' + (state ? ' ' + state : '');
@@ -143,6 +153,8 @@ function setNeedsConfig(on) {
 }
 
 function connect() {
+  clearTimeout(_retryTimer);
+  _retryTimer = null;
   if (!getIp()) return;
   if (ws) { ws.close(); ws = null; }
   const ip    = getIp();
@@ -150,19 +162,36 @@ function connect() {
   const query = token ? `&token=${token}` : '';
   const url   =
     `wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${btoa('TVRemote')}${query}`;
-  ws = new WebSocket(url);
-  ws.onopen = () => setStatus('connecting');
-  ws.onmessage = e => {
+  const socket = new WebSocket(url);
+  let opened = false, accepted = false;
+  ws = socket;
+  // A replaced socket closes asynchronously; its late events must not touch the new one.
+  socket.onopen = () => {
+    if (ws !== socket) return;
+    opened = true;
+    setStatus('connecting');
+  };
+  socket.onmessage = e => {
+    if (ws !== socket) return;
     try {
       const msg = JSON.parse(e.data);
       if (msg.event === 'ms.channel.connect') {
         if (msg.data?.token) localStorage.setItem('tvtoken', msg.data.token);
+        accepted = true;
+        _retryDelay = RETRY_MIN_MS;
         setStatus('ok');
       }
     } catch (_) {}
   };
-  ws.onerror = () => setStatus('err');
-  ws.onclose = () => { setStatus('err'); ws = null; };
+  socket.onerror = () => { if (ws === socket) setStatus('err'); };
+  socket.onclose = () => {
+    if (ws !== socket) return;
+    setStatus('err');
+    ws = null;
+    // Opened but never accepted: pairing was declined or ignored. Retrying would
+    // keep popping up the prompt on the TV, so leave that to the user.
+    if (accepted || !opened) scheduleReconnect();
+  };
 }
 
 function flash(key) {
@@ -175,6 +204,7 @@ function flash(key) {
 
 function sendKey(key) {
   flash(key);
+  if (_retryTimer) connect(); // don't make the user wait out the back-off
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   ws.send(buildKeyCommand(key));
 }
@@ -397,8 +427,9 @@ function toggleNumpad() {
 }
 
 function openSettings() {
-  window.electronAPI?.openIpDialog(getIp() || '').then(ip => {
+  return window.electronAPI?.openIpDialog(getIp() || '').then(ip => {
     if (ip) {
+      if (ip !== getIp()) localStorage.removeItem('tvtoken'); // the token belongs to the old TV
       localStorage.setItem('tvip', ip);
       setNeedsConfig(false);
       connect();
@@ -492,6 +523,9 @@ if (typeof module !== 'undefined' && module.exports) {
   global.REGION_DEFAULTS = REGION_DEFAULTS;
   module.exports = {
     KEY_MAP,
+    connect,
+    sendKey,
+    openSettings,
     buildKeyCommand,
     buildTextCommand,
     buildInputEndCommand,

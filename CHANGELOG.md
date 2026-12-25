@@ -9,6 +9,13 @@ cut with `npm run release` (see DEVELOPMENT.md), which turns that section into a
 
 ## [Unreleased]
 
+### Added
+- The remote reconnects by itself when the connection to the TV drops or the TV is off, retrying at growing intervals up to 30 seconds. Pressing a key retries immediately.
+
+### Fixed
+- **Reconnect** while already connected no longer leaves the remote unable to send keys.
+- Changing the TV IP no longer reuses the previous TV's pairing token.
+
 ### Removed
 - **Breaking:** the mobile UI for iPhone/browser (PWA). The app no longer serves `http://<pc>:3000`; it is now a Windows-only remote.
 

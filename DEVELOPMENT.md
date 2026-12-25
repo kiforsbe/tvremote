@@ -4,6 +4,8 @@ Developer notes for working on TV Remote. User-facing docs are in [README.md](RE
 
 ## Running
 
+Requires Node.js 22.12 or newer. The Electron binary is downloaded on the first `npm start`.
+
 ```powershell
 npm install
 npm start          # launches the Electron app
@@ -17,7 +19,7 @@ environment — clear it first (`Remove-Item Env:ELECTRON_RUN_AS_NODE`).
 | Command | What it runs |
 |---|---|
 | `npm test` / `npm run test:unit` | Jest unit tests (`tests/unit`) |
-| `npm run test:e2e` | Playwright layout tests against `app/index.html` (no running app needed) |
+| `npm run test:e2e` | Playwright layout tests against `app/index.html` (uses installed Edge; no running app needed) |
 
 ## Changelog
 

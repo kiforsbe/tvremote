@@ -4,8 +4,9 @@ module.exports = defineConfig({
   testDir: './tests/e2e',
   projects: [
     {
-      name: 'Desktop Chrome',
-      use: { ...devices['Desktop Chrome'] },
+      name: 'Desktop Edge',
+      // Edge ships with Windows, so no `playwright install` download is needed.
+      use: { ...devices['Desktop Edge'], channel: 'msedge' },
     },
   ],
 });

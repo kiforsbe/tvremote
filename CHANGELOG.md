@@ -12,6 +12,9 @@ cut with `npm run release` (see DEVELOPMENT.md), which turns that section into a
 ### Added
 - The remote reconnects by itself when the connection to the TV drops or the TV is off, retrying at growing intervals up to 30 seconds. Pressing a key retries immediately.
 
+### Changed
+- Updated Electron from 31 to 45. The installer and portable downloads are larger as a result.
+
 ### Fixed
 - **Reconnect** while already connected no longer leaves the remote unable to send keys.
 - Changing the TV IP no longer reuses the previous TV's pairing token.
@@ -20,6 +23,7 @@ cut with `npm run release` (see DEVELOPMENT.md), which turns that section into a
 - **Breaking:** the mobile UI for iPhone/browser (PWA). The app no longer serves `http://<pc>:3000`; it is now a Windows-only remote.
 
 ### Security
+- Electron 31 no longer received security fixes; the app now runs on a supported version.
 - The app no longer opens a port on the local network. The removed web server accepted app-launch and TV-connection requests from any device without authentication.
 
 ## [1.1.0] - 2026-10-13

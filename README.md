@@ -63,7 +63,7 @@ npm run dist       # build installer + portable into dist/
 
 ```bash
 npm test               # unit tests (Jest)
-npm run test:e2e       # Playwright layout tests (loads app/index.html in Chromium)
+npm run test:e2e       # Playwright layout tests (loads app/index.html in Edge)
 ```
 
 ### Icon generation

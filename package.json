@@ -1,6 +1,6 @@
 {
   "name": "tvremote",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Samsung TV remote for Windows (Electron)",
   "author": "Kim Forsberg",
   "license": "MIT",

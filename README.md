@@ -5,10 +5,8 @@
   <img src="docs/screenshot-drawer.png" width="200" alt="TV Remote with app drawer open">
 </p>
 
-A Samsung smart TV remote control for Windows and iPhone, built with Electron and served as a PWA.
-
-- **Windows app** — frameless, transparent overlay; sits in the corner of your screen. Draggable, always on top optional.
-- **iPhone / browser** — a dedicated full-screen mobile UI served over HTTP from the desktop app; add it to your home screen as a PWA.
+A Samsung smart TV remote control for Windows, built with Electron: a frameless, transparent,
+draggable overlay that talks directly to the TV over your local network.
 
 ## Features
 
@@ -18,9 +16,8 @@ A Samsung smart TV remote control for Windows and iPhone, built with Electron an
 - Region auto-detection from the TV's country code; manual override in settings
 - Searchable app catalog: type to filter or browse all region apps; icons from curated catalog where available
 - Pinned apps row for quick launch (first 3 apps)
-- **Desktop:** slide-out app drawer with drag-to-reorder; app manager dialog with sync, reset to defaults, per-app ID override
-- **Mobile:** full-screen app modal with edit mode (reorder, remove, add from catalog or full Samsung DB), reset to defaults
-- YouTube deep-link: shift-click (desktop) or tap (mobile) the YouTube button to play a specific video by URL or ID
+- Slide-out app drawer with drag-to-reorder; app manager dialog with sync, reset to defaults, per-app ID override
+- YouTube deep-link: shift-click the YouTube button to play a specific video by URL or ID
 - Numpad panel (toggleable)
 - **Type on TV** (Aa button): live-keys or send-whole-text entry, plus a trackpad to move/click the TV cursor
 - Media-key shortcuts (play/pause, volume, mute) registered as global shortcuts
@@ -52,15 +49,6 @@ If the status dot stays red after setting the IP:
 2. A browser tab opens to `https://<tv-ip>:8002` — click through the cert warning
 3. Close the tab; reconnect (right-click → **Reconnect**)
 
-## iPhone / browser use
-
-While the desktop app is running, open `http://<your-pc-ip>:3000` on any device on the
-same network. The mobile UI is a dedicated full-screen interface optimised for touch.
-On iPhone, use Safari → Share → **Add to Home Screen** for a full-screen PWA.
-
-The desktop acts as a proxy for both the WebSocket connection and TV REST API calls,
-so mobile browsers never need to trust the TV's self-signed certificate directly.
-
 ## Building from source
 
 ```bash
@@ -75,13 +63,12 @@ npm run dist       # build installer + portable into dist/
 
 ```bash
 npm test               # unit tests (Jest)
-npm run test:blackbox  # blackbox server tests
-npm run test:e2e       # Playwright e2e (requires npm start in another terminal)
+npm run test:e2e       # Playwright layout tests (loads app/index.html in Chromium)
 ```
 
 ### Icon generation
 
-Icons are generated from `build/source.png` via Jimp:
+`build/icon.ico` is drawn by a script using Jimp:
 
 ```bash
 npm run icons
@@ -94,9 +81,6 @@ npm run icons
 Samsung Tizen TVs expose a WebSocket endpoint at `wss://<ip>:8002/api/v2/channels/samsung.remote.control`.
 The app connects, authenticates (the TV shows a pairing prompt the first time), stores the token, and sends
 JSON-encoded remote-key commands.
-
-Mobile browsers cannot connect to the TV directly (self-signed cert, no CORS). The desktop app proxies the
-WebSocket at `ws://<pc>:3000/tv` and relays app-launch REST calls at `POST /api/launch`.
 
 ### TV discovery
 
@@ -114,7 +98,7 @@ the TV directly (`POST /api/v2/applications/<id>`) to confirm which apps are act
 ## Project layout
 
 ```
-main.js                   Electron main process: window, IPC, HTTP server, TV proxy, discovery
+main.js                   Electron main process: window, IPC, TV REST calls, discovery
 preload.js                Context bridge for main window
 dialog-preload.js         Context bridge for IP-settings dialog
 app-manager-preload.js    Context bridge for app manager dialog
@@ -122,20 +106,17 @@ ip-dialog.html            TV IP / discovery dialog
 text-dialog.html          "Type on TV" window: live keys, text entry, trackpad
 text-dialog-preload.js    Context bridge for the Type on TV window
 app/
-  index.html              Desktop remote UI (also served as PWA fallback)
-  remote.js               Desktop remote UI logic
-  mobile.html             Mobile / iPhone remote UI (served at http://<pc>:3000/)
-  mobile.js               Mobile UI logic
-  app-manager.html        App manager dialog (desktop)
+  index.html              Remote UI
+  remote.js               Remote UI logic
+  app-manager.html        App manager dialog
   catalog.js              Curated app catalog (~50 apps with icons and region data)
 samsung-apps-db.json      Full Samsung app database (4 320 apps, 18 regions)
 scripts/
-  generate-icons.js       Icon generation from source PNG
+  generate-icons.js       Generates build/icon.ico
   release.js              Version bump + changelog roll + tag (npm run release)
   test-discovery.js       SSDP discovery probe (development utility)
 tests/
   unit/                   Jest unit tests
-  blackbox/               Blackbox HTTP server tests
   e2e/                    Playwright layout tests
 ```
 

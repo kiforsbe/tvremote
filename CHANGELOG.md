@@ -9,6 +9,12 @@ cut with `npm run release` (see DEVELOPMENT.md), which turns that section into a
 
 ## [Unreleased]
 
+### Removed
+- **Breaking:** the mobile UI for iPhone/browser (PWA). The app no longer serves `http://<pc>:3000`; it is now a Windows-only remote.
+
+### Security
+- The app no longer opens a port on the local network. The removed web server accepted app-launch and TV-connection requests from any device without authentication.
+
 ## [1.1.0] - 2026-10-13
 
 ### Added

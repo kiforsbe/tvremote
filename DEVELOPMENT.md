@@ -17,8 +17,7 @@ environment — clear it first (`Remove-Item Env:ELECTRON_RUN_AS_NODE`).
 | Command | What it runs |
 |---|---|
 | `npm test` / `npm run test:unit` | Jest unit tests (`tests/unit`) |
-| `npm run test:blackbox` | Jest tests against the HTTP/WebSocket proxy server |
-| `npm run test:e2e` | Playwright GUI tests |
+| `npm run test:e2e` | Playwright layout tests against `app/index.html` (no running app needed) |
 
 ## Changelog
 

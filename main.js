@@ -3,10 +3,8 @@ const http      = require('http');
 const fs        = require('fs');
 const path      = require('path');
 const dgram     = require('dgram');
-const WebSocket = require('ws');
 
 const APP_DIR   = path.join(__dirname, 'app');
-const HTTP_PORT = 3000;
 const WIN_W          = 400;
 const WIN_H          = 680;
 const WIN_H_NUMPAD   = 760;
@@ -15,7 +13,6 @@ let mainWin;            // set once in app.whenReady()
 let _ignoring = true;      // whether the remote window is currently click-through
 let _pollerPaused = false; // true while a modal dialog overlaps the remote
 let _interactiveBounds; // set by renderer after layout, used by poller
-let _samsungDbCache = null; // loaded once on first /api/samsung-db request
 
 // Poll cursor position in main process — avoids IPC round-trip latency that
 // would cause setIgnoreMouseEvents(false) to arrive after mousedown.
@@ -30,122 +27,6 @@ function startIgnoreMousePoller(win) {
     const inside = cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom;
     if (inside === _ignoring) { _ignoring = !inside; win.setIgnoreMouseEvents(!inside, { forward: true }); }
   }, 16);
-}
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.json': 'application/json',
-  '.png':  'image/png',
-  '.js':   'application/javascript',
-};
-
-
-function startHttpServer() {
-  const server = http.createServer(async (req, res) => {
-    const pathname = new URL(req.url, 'http://localhost').pathname;
-
-    // ── TV discovery (SSDP runs server-side; browsers can't do UDP multicast) ─
-    if (pathname === '/api/discover' && req.method === 'GET') {
-      try {
-        const tvs = await discoverTvs();
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify(tvs));
-      } catch (_) {
-        res.writeHead(500); res.end('[]');
-      }
-      return;
-    }
-
-    // ── Full Samsung app DB (cached in memory after first read) ───────────
-    if (pathname === '/api/samsung-db' && req.method === 'GET') {
-      if (!_samsungDbCache) {
-        try {
-          const raw = fs.readFileSync(path.join(__dirname, 'samsung-apps-db.json'), 'utf8');
-          _samsungDbCache = JSON.parse(raw).apps || [];
-        } catch (_) { _samsungDbCache = []; }
-      }
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(_samsungDbCache));
-      return;
-    }
-
-    // ── App launch proxy (TV REST API has no CORS headers) ─────────────────
-    if (pathname === '/api/launch' && req.method === 'POST') {
-      let body = '';
-      await new Promise(resolve => { req.on('data', c => { body += c; }); req.on('end', resolve); });
-      try {
-        const { ip, appId, metaTag } = JSON.parse(body);
-        const postBody = metaTag ? JSON.stringify({ id: metaTag }) : '';
-        await new Promise(resolve => {
-          const opts = {
-            hostname: ip, port: 8001,
-            path:    `/api/v2/applications/${encodeURIComponent(appId)}`,
-            method:  'POST',
-            headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(postBody) },
-            timeout: 5000,
-          };
-          const tvReq = http.request(opts, tvRes => {
-            res.writeHead(200, { 'Content-Type': 'application/json' });
-            res.end(JSON.stringify({ status: tvRes.statusCode }));
-            resolve();
-          });
-          tvReq.on('timeout', () => tvReq.destroy());
-          tvReq.on('error', err => {
-            res.writeHead(502); res.end(JSON.stringify({ error: err.message })); resolve();
-          });
-          if (postBody) tvReq.write(postBody);
-          tvReq.end();
-        });
-      } catch (_) {
-        res.writeHead(400); res.end(JSON.stringify({ error: 'Bad request' }));
-      }
-      return;
-    }
-
-    // ── Static files — '/' serves the mobile UI ────────────────────────────
-    const rel  = pathname === '/' ? '/mobile.html' : pathname;
-    const file = path.join(APP_DIR, path.normalize(rel));
-
-    if (!file.startsWith(APP_DIR + path.sep) && file !== APP_DIR) {
-      res.writeHead(403); return res.end();
-    }
-
-    fs.readFile(file, (err, data) => {
-      if (err) { res.writeHead(404); return res.end('Not found'); }
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream' });
-      res.end(data);
-    });
-  });
-
-  // WebSocket proxy: phone connects ws://desktop:3000/tv, we relay to wss://tv:8002.
-  // This avoids the Samsung TV's self-signed cert being rejected by mobile browsers.
-  const wss = new WebSocket.Server({ noServer: true });
-  server.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url, 'http://localhost');
-    if (url.pathname !== '/tv') { socket.destroy(); return; }
-
-    wss.handleUpgrade(request, socket, head, phoneWs => {
-      const ip    = url.searchParams.get('ip');
-      const name  = url.searchParams.get('name') || btoa('TVRemote');
-      const token = url.searchParams.get('token');
-      if (!ip) { phoneWs.close(1008, 'missing ip'); return; }
-
-      const tvUrl = `wss://${ip}:8002/api/v2/channels/samsung.remote.control?name=${name}${token ? '&token=' + token : ''}`;
-      const tvWs  = new WebSocket(tvUrl, { rejectUnauthorized: false });
-
-      tvWs.on('message', (data, isBinary) => { if (phoneWs.readyState === WebSocket.OPEN) phoneWs.send(data, { binary: isBinary }); });
-      tvWs.on('close',   ()             => { if (phoneWs.readyState === WebSocket.OPEN) phoneWs.close(); });
-      tvWs.on('error',   ()             => { if (phoneWs.readyState === WebSocket.OPEN) phoneWs.close(); });
-
-      phoneWs.on('message', (data, isBinary) => { if (tvWs.readyState === WebSocket.OPEN) tvWs.send(data, { binary: isBinary }); });
-      phoneWs.on('close',   ()               => { if (tvWs.readyState !== WebSocket.CLOSED) tvWs.close(); });
-      phoneWs.on('error',   ()               => { if (tvWs.readyState !== WebSocket.CLOSED) tvWs.close(); });
-    });
-  });
-
-  server.listen(HTTP_PORT, '0.0.0.0', () => {
-    console.log(`Remote available at http://<this-pc-ip>:${HTTP_PORT}`);
-  });
 }
 
 function registerShortcuts(win) {
@@ -480,8 +361,7 @@ ipcMain.handle('probe-tv-apps', async (_event, ip, appIds) => {
 
 ipcMain.handle('get-samsung-db', () => {
   try {
-    const raw = require('fs').readFileSync(
-      require('path').join(__dirname, 'samsung-apps-db.json'), 'utf8');
+    const raw = fs.readFileSync(path.join(__dirname, 'samsung-apps-db.json'), 'utf8');
     return JSON.parse(raw).apps || [];
   } catch (_) { return []; }
 });
@@ -520,7 +400,6 @@ app.whenReady().then(() => {
   startIgnoreMousePoller(mainWin);
 
   mainWin.loadFile(path.join(APP_DIR, 'index.html'));
-  startHttpServer();
   registerShortcuts(mainWin);
 
   mainWin.webContents.on('context-menu', () => {

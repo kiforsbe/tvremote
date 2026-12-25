@@ -16,15 +16,6 @@ body:
       description: How you'd like it to work.
     validations:
       required: true
-  - type: dropdown
-    id: client
-    attributes:
-      label: Which part of the app?
-      multiple: true
-      options:
-        - Windows desktop app
-        - Mobile web UI / PWA
-        - Both
   - type: textarea
     id: alternatives
     attributes:

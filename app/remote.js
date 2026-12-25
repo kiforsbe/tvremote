@@ -397,41 +397,13 @@ function toggleNumpad() {
 }
 
 function openSettings() {
-  if (window.electronAPI) {
-    window.electronAPI.openIpDialog(getIp() || '').then(ip => {
-      if (ip) {
-        localStorage.setItem('tvip', ip);
-        setNeedsConfig(false);
-        connect();
-      }
-    });
-    return;
-  }
-  // iPhone / browser fallback — inline row
-  const row  = document.getElementById('ip-row');
-  const gear = document.getElementById('btn-settings');
-  if (row.hidden) {
-    document.getElementById('tvip').value = getIp() || '';
-    row.hidden = false;
-    gear.classList.add('open');
-    document.getElementById('tvip').focus();
-    document.getElementById('tvip').select();
-  } else {
-    row.hidden = true;
-    gear.classList.remove('open');
-  }
-}
-
-function applyIp() {
-  const ip = document.getElementById('tvip').value.trim();
-  if (ip) {
-    if (ip !== getIp()) localStorage.removeItem('tvtoken');
-    localStorage.setItem('tvip', ip);
-    setNeedsConfig(false);
-    connect();
-  }
-  document.getElementById('ip-row').hidden = true;
-  document.getElementById('btn-settings').classList.remove('open');
+  window.electronAPI?.openIpDialog(getIp() || '').then(ip => {
+    if (ip) {
+      localStorage.setItem('tvip', ip);
+      setNeedsConfig(false);
+      connect();
+    }
+  });
 }
 
 function openCertPage() {
@@ -510,12 +482,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const dot = document.getElementById('status-dot');
   if (dot) dot.addEventListener('click', () => {
     if (!ws || ws.readyState !== WebSocket.OPEN) openSettings();
-  });
-
-  const ipInput = document.getElementById('tvip');
-  if (ipInput) ipInput.addEventListener('keydown', e => {
-    if (e.key === 'Enter')  { e.preventDefault(); applyIp(); }
-    if (e.key === 'Escape') { e.preventDefault(); toggleIpRow(); }
   });
 });
 

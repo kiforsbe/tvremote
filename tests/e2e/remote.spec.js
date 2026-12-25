@@ -1,8 +1,12 @@
 // tests/e2e/remote.spec.js
+const path = require('path');
+const { pathToFileURL } = require('url');
 const { test, expect } = require('@playwright/test');
 
+const PAGE_URL = pathToFileURL(path.join(__dirname, '../../app/index.html')).href;
+
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  await page.goto(PAGE_URL);
 });
 
 // ── Layout: elements present ───────────────────────────────────────────────
@@ -32,8 +36,8 @@ test('power button is visible', async ({ page }) => {
   await expect(page.locator('.btn-power')).toBeVisible();
 });
 
-test('icon row has three buttons (Back, Home, Play)', async ({ page }) => {
-  const icons = page.locator('.icon-row .btn-icon');
+test('first icon row has three buttons (Back, Home, Play)', async ({ page }) => {
+  const icons = page.locator('.icon-row').first().locator('.btn-icon');
   await expect(icons).toHaveCount(3);
 });
 
@@ -54,25 +58,3 @@ test('remote body is taller than it is wide (pill shape)', async ({ page }) => {
   const box = await page.locator('.remote').boundingBox();
   expect(box.height).toBeGreaterThan(box.width);
 });
-
-test('power button meets 44px touch target minimum', async ({ page }) => {
-  const box = await page.locator('.btn-power').boundingBox();
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-});
-
-test('OK button meets 44px touch target minimum', async ({ page }) => {
-  const box = await page.locator('.nav-ok').boundingBox();
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
-});
-
-test('rocker buttons meet 44px height minimum', async ({ page }) => {
-  const buttons = page.locator('.btn-rocker');
-  const count = await buttons.count();
-  for (let i = 0; i < count; i++) {
-    const box = await buttons.nth(i).boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
-});
-

@@ -28,17 +28,6 @@ body:
       label: Expected behaviour
     validations:
       required: true
-  - type: dropdown
-    id: client
-    attributes:
-      label: Where does it happen?
-      multiple: true
-      options:
-        - Windows desktop app
-        - Mobile web UI / PWA (iPhone)
-        - Mobile web UI / PWA (other)
-    validations:
-      required: true
   - type: input
     id: version
     attributes:

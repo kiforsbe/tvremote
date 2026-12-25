@@ -4,11 +4,8 @@ const path     = require('path');
 const fs       = require('fs');
 const os       = require('os');
 
-const OUT       = path.join(__dirname, '..', 'app', 'icons');
 const BUILD_DIR = path.join(__dirname, '..', 'build');
 const ICO_SIZES = [16, 32, 48, 64, 128, 256];
-
-fs.mkdirSync(OUT, { recursive: true });
 
 async function makeImage(size) {
   const img = new Jimp(size, size, 0x141414ff);
@@ -42,12 +39,6 @@ async function makeImage(size) {
   return img;
 }
 
-async function generate(size) {
-  const img = await makeImage(size);
-  await img.writeAsync(path.join(OUT, `icon-${size}.png`));
-  console.log(`  icon-${size}.png`);
-}
-
 async function generateIco() {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tvremote-ico-'));
   try {
@@ -69,8 +60,6 @@ async function generateIco() {
 
 (async () => {
   console.log('Generating icons…');
-  await generate(192);
-  await generate(512);
   await generateIco();
   console.log('Done.');
 })().catch(e => { console.error(e); process.exit(1); });

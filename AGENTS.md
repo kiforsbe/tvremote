@@ -1,6 +1,6 @@
 # Agent instructions
 
-Electron (Windows) + mobile web UI Samsung TV remote. Read [DEVELOPMENT.md](DEVELOPMENT.md)
+Electron (Windows) Samsung TV remote. Read [DEVELOPMENT.md](DEVELOPMENT.md)
 for running, testing, releases and packaging — this file only lists the rules to follow
 every time.
 

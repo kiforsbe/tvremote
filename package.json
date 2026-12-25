@@ -1,7 +1,7 @@
 {
   "name": "tvremote",
   "version": "1.1.0",
-  "description": "Samsung TV remote — Electron (Windows) + PWA (iPhone)",
+  "description": "Samsung TV remote for Windows (Electron)",
   "author": "Kim Forsberg",
   "license": "MIT",
   "repository": {
@@ -16,7 +16,6 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --publish never",
     "test:unit": "jest tests/unit",
-    "test:blackbox": "jest tests/blackbox --testTimeout=10000",
     "test:e2e": "playwright test",
     "test": "npm run test:unit"
   },
@@ -79,8 +78,5 @@
       "createStartMenuShortcut": true,
       "shortcutName": "TV Remote"
     }
-  },
-  "dependencies": {
-    "ws": "^8.21.0"
   }
 }
